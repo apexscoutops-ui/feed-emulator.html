@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Least-Cost Feed &amp; Nutrition Formulator</title>
+<meta name="claude:search" content="A homestead livestock feed calculator. Pick a species, enter your ingredient prices and limits, and it finds the cheapest balanced ration, batch weights, bags to buy, storage sizing and a printable batch tag. Similar to a least-cost ration formulator or Pearson square calculator.">
+<style>
+:root{--bg:#f4f6f2;--card:#fff;--ink:#1a231c;--muted:#536156;--accent:#245c43;--accent2:#1b4733;--soft:#e5efe9;--warn:#94550d;--warnbg:#fdf2e4;--bad:#962024;--badbg:#fceaea;--line:#d6dfd8;--field:#fff;--sunk:#f7f9f7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121813;--card:#1b231d;--ink:#e6ede7;--muted:#9fb0a4;--accent:#4fa57c;--accent2:#63bb91;--soft:#22372c;--warn:#f0b266;--warnbg:#3a2b17;--bad:#f19a9d;--badbg:#3a1c1e;--line:#33413a;--field:#141b16;--sunk:#18211b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121813;--card:#1b231d;--ink:#e6ede7;--muted:#9fb0a4;--accent:#4fa57c;--accent2:#63bb91;--soft:#22372c;--warn:#f0b266;--warnbg:#3a2b17;--bad:#f19a9d;--badbg:#3a1c1e;--line:#33413a;--field:#141b16;--sunk:#18211b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+h1,h2,h3{margin:0 0 8px;line-height:1.25}h1{font-size:1.4rem}h2{font-size:1.15rem}h3{font-size:1rem;margin-top:16px}
+.sub{color:var(--muted);margin:0;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+label{display:block;font-size:.8rem;font-weight:600;margin-bottom:4px;color:var(--muted)}
+input,select,button,textarea{font:inherit;border-radius:8px;border:1px solid var(--line);padding:8px 10px;background:var(--field);color:var(--ink)}
+input,select,textarea{width:100%}
+input[type=checkbox]{width:auto;transform:scale(1.2)}
+button{cursor:pointer;background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button:hover{background:var(--accent2)}
+button.sec{background:var(--soft);color:var(--accent)}
+button.del{background:var(--badbg);color:var(--bad);border-color:transparent;padding:6px 10px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
+.bar>div{flex:1 1 130px}
+.tw{overflow-x:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:.87rem}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+td input{padding:6px 7px;min-width:64px}td input[type=text]{min-width:150px}td input[type=checkbox]{min-width:0}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.75rem;font-weight:700;margin:2px 0}
+.ok{background:var(--soft);color:var(--accent)}.warn{background:var(--warnbg);color:var(--warn)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--sunk)}
+.kpi .l{font-size:.78rem;color:var(--muted)}.kpi .v{font-size:1.2rem;font-weight:700}.kpi .s{font-size:.78rem;color:var(--muted)}
+.box{margin-top:10px;padding:11px 13px;border-radius:8px;background:var(--sunk);border:1px solid var(--line);font-size:.88rem}
+.box ul{margin:6px 0 0;padding-left:18px}
+.err{background:var(--badbg);color:var(--bad);border-color:transparent}
+.tag{border:2px solid var(--ink);border-radius:10px;padding:14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px}
+.slot{border:1px dashed var(--line);border-radius:10px;padding:12px;background:var(--sunk)}
+.slot b{display:block;font-size:.9rem}.slot span{font-size:.82rem;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.status{font-size:.83rem;color:var(--muted)}
+textarea.out{margin-top:10px;min-height:200px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem}
+html{-webkit-text-size-adjust:100%}
+button,select{touch-action:manipulation}
+@media (pointer:coarse){input,select,textarea,button{min-height:44px;font-size:16px}input[type=checkbox]{min-height:0;width:26px;height:26px;transform:none}td input{min-width:0}textarea.out{font-size:16px}}
+@media (max-width:700px){
+body{padding:10px}.card{padding:14px}
+.tw{overflow:visible}.tw table,.tw tbody{display:block}.tw thead{display:none}
+#rows tr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:end;padding:12px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--sunk)}
+#rows td{display:block;padding:0;border:0}#rows td input{min-width:0}
+#rows td:nth-child(1){align-self:center;grid-column:1/3}#rows td:nth-child(2){grid-column:3/10}#rows td:nth-child(11){grid-column:10/13;grid-row:1}#rows td:nth-child(11) button{width:100%}#rows td:nth-child(n+3):nth-child(-n+10){grid-column:span 3}
+#rows td:nth-child(n+3):nth-child(-n+10)::before,#recipe td:nth-child(n+2)::before{display:block;font-size:.7rem;font-weight:600;color:var(--muted);margin-bottom:2px}
+#rows td:nth-child(3)::before{content:"$/lb"}#rows td:nth-child(4)::before{content:"CP %"}#rows td:nth-child(5)::before{content:"Ca %"}#rows td:nth-child(6)::before{content:"P %"}#rows td:nth-child(7)::before{content:"kcal/lb"}#rows td:nth-child(8)::before{content:"Min %"}#rows td:nth-child(9)::before{content:"Max %"}#rows td:nth-child(10)::before{content:"Bag lbs"}
+#recipe tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+#recipe td{display:block;padding:0;border:0}#recipe td:nth-child(1){grid-column:1/-1;font-weight:700}#recipe td:nth-child(5){grid-column:1/-1}
+#recipe td:nth-child(2)::before{content:"Share"}#recipe td:nth-child(3)::before{content:"Batch weight"}#recipe td:nth-child(4)::before{content:"Est. cost"}#recipe td:nth-child(5)::before{content:"Store purchase"}
+.bar2{position:sticky;bottom:0;z-index:2;background:var(--card);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))}
+.bar2 button{flex:1 1 auto}
+#badges{line-height:2.1}.kpi .v{font-size:1.1rem}
+}
+[hidden]{display:none!important}
+@media print{:root{--bg:#fff;--card:#fff;--ink:#000;--line:#000}body{padding:0;background:#fff;color:#000}.np{display:none!important}.card{border:0;padding:0}.tag{border-color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="card np">
+  <h1>Least-Cost Feed &amp; Nutrition Formulator</h1>
+  <p class="sub">Set your flock or herd, enter local ingredient prices and limits, and get the cheapest ration that meets the nutrient targets, plus shopping list, storage sizing and a printable batch tag.</p>
+</header>
+
+<section class="card np" aria-labelledby="h1s">
+  <h2 id="h1s">1. Livestock, Climate &amp; Commercial Benchmark</h2>
+  <div class="grid">
+    <div><label for="profile">Species &amp; production stage</label><select id="profile"></select></div>
+    <div><label for="head">Head count</label><input id="head" type="number" min="1" step="1" inputmode="numeric"></div>
+    <div><label for="intake">Base intake / head / day (lbs)</label><input id="intake" type="number" min="0.05" step="0.05" inputmode="decimal"></div>
+    <div><label for="days">Batch supply window (days)</label><input id="days" type="number" min="1" max="120" step="1" inputmode="numeric"></div>
+    <div><label for="season">Seasonal adjustment</label>
+      <select id="season"><option value="standard">Mild / standard (1.00×)</option><option value="winter">Cold / winter (+12% intake)</option><option value="summer">Hot / summer (−8% intake)</option></select></div>
+    <div><label for="forage">Free-range / forage offset (%)</label><input id="forage" type="number" min="0" max="60" step="5" inputmode="numeric"></div>
+    <div><label for="cPrice">Commercial feed bag price ($)</label><input id="cPrice" type="number" min="0" step="0.5" inputmode="decimal"></div>
+    <div><label for="cLbs">Commercial bag weight (lbs)</label><input id="cLbs" type="number" min="1" step="1" inputmode="decimal"></div>
+  </div>
+  <div class="box" id="guidance"></div>
+</section>
+
+<section class="card np" aria-labelledby="h2s">
+  <h2 id="h2s">2. Ingredient Pool &amp; Inclusion Limits</h2>
+  <p class="sub">Load a starter preset or edit your own ingredients. Nutrient values are percent of the ingredient as fed.</p>
+  <div class="bar">
+    <div><label for="preset">Starter preset</label>
+      <select id="preset"><option value="poultry_layer">Poultry layer / duck grain &amp; shell mix</option><option value="broiler_grower">Broiler grower (high protein)</option><option value="soy_free_flock">Soy-free homestead flock mix</option><option value="ruminant_conc">Goat / sheep grain supplement</option><option value="swine_finisher">Swine grow-finish ration</option></select></div>
+    <div style="flex:0 0 auto"><button type="button" class="sec" id="loadPreset">Load preset</button></div>
+    <div><label for="bagPrice">Quick bag price ($)</label><input id="bagPrice" type="number" min="0.01" step="0.01" value="14.50" inputmode="decimal"></div>
+    <div><label for="bagWt">Bag weight (lbs)</label><input id="bagWt" type="number" min="1" step="1" value="50" inputmode="decimal"></div>
+    <div><label for="bagOut">Cost / lb</label><input id="bagOut" type="text" readonly></div>
+  </div>
+  <p class="sub" id="presetNote" hidden></p>
+  <div class="tw"><table>
+    <thead><tr><th>Use</th><th>Ingredient</th><th>$/lb</th><th>CP %</th><th>Ca %</th><th>P %</th><th>kcal/lb</th><th>Min %</th><th>Max %</th><th>Bag lbs</th><th><span class="sr" hidden>Remove</span></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <div class="actions bar2">
+    <button type="button" class="sec" id="addIng">+ Add ingredient</button>
+    <button type="button" id="go">Generate ration &amp; action plan</button>
+    <span class="status" id="saved" role="status"></span>
+  </div>
+  <div class="box err" id="errors" role="alert" hidden></div>
+</section>
+
+<section class="card np" id="results" hidden aria-labelledby="h3s">
+  <h2 id="h3s">3. Optimized Formula, Nutrient Audit &amp; Savings</h2>
+  <div class="box err" id="warnBanner" role="alert" hidden></div>
+  <div class="kpis" id="kpis"></div>
+  <div id="badges"></div>
+  <div class="box" id="hints" hidden></div>
+  <div class="tw"><table>
+    <thead><tr><th>Ingredient</th><th>Share</th><th>Batch weight</th><th>Est. cost</th><th>Store purchase</th></tr></thead>
+    <tbody id="recipe"></tbody>
+  </table></div>
+</section>
+
+<section class="card" id="plan" hidden aria-labelledby="h4s">
+  <h2 class="np" id="h4s">4. Feeding Schedule, Storage &amp; Batch Tag</h2>
+  <div class="grid2 np"><div class="box" id="feedBox"></div><div class="box" id="storeBox"></div></div>
+  <h3 class="np">Mixing &amp; quality checklist</h3>
+  <ol class="np" id="steps"></ol>
+  <h3>Batch container tag (print or tape to bin)</h3>
+  <div class="tag" id="tag"></div>
+  <div class="actions np">
+    <button type="button" class="sec" id="copy">Copy full plan</button>
+    <span class="status" id="copyStatus" role="status"></span>
+  </div>
+  <textarea class="out np" id="planText" readonly aria-label="Full plain-text ration plan"></textarea>
+  <div class="np"><h3>Supply &amp; equipment slots</h3><div class="slots" id="slots"></div></div>
+</section>
+
+<p class="sub np">Planning aid only. It balances crude protein, calcium, phosphorus and energy; it does not model amino acids (lysine, methionine), vitamins, trace minerals, fiber or ingredient toxicity limits. Confirm rations with a qualified nutritionist or extension office, especially for sheep (copper), young stock and breeding animals.</p>
+</div>
+
+<script>
+"use strict";
+const KEY = "apex_feed_formulator_v2";
+const $ = (id) => document.getElementById(id);
+const num = (v, d, lo = -Infinity, hi = Infinity) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+
+const P = (label, cp, ca, p, kcal, intake, water, note, slots, ratio = null) => ({ label, cp, ca, p, kcal, intake, water, note, slots, ratio });
+const PROFILES = {
+  layers: P("Laying Hens (Active Production)", [16, 18.5], [3.4, 4.5], [0.55, 0.85], [1220, 1380], 0.27, 2.0,
+    "Layers need high calcium for shell strength. Offer insoluble grit and extra oyster shell free-choice.",
+    [["Oyster Shell & Poultry Grit", "Shell strength and digestion"], ["Rodent-Proof Metal Cans", "30-gal locking cans hold about 150 lbs"], ["Hanging / Platform Scale", "Weigh batches and track body condition"], ["Treadle / Port Feeders", "Cut waste and wild-bird access"]]),
+  broilers: P("Broilers / Meat Birds (Grow-Out)", [20, 23], [0.9, 1.3], [0.65, 0.95], [1320, 1480], 0.36, 2.2,
+    "Fast-growing birds need high protein and energy with moderate calcium so bones keep pace with muscle.",
+    [["High-Protein Meals", "Roasted soy, field pea or fish meal"], ["Mixing Tub & Scoop", "Heavy-duty tub and calibrated scoop"], ["Range Feeders", "Covered feeders for pasture pens"], ["Electrolyte & Probiotic Packs", "Gut health and heat resilience"]]),
+  waterfowl: P("Ducks / Waterfowl (Adult & Laying)", [16, 19], [2.8, 3.8], [0.55, 0.85], [1200, 1360], 0.35, 3.0,
+    "Ducks need extra niacin (B3) and deep waterers to clear their nostrils. Moistening mash reduces bill waste.",
+    [["Brewer’s Yeast / Niacin", "B3 support for legs and bills"], ["Splash-Guard Waterers", "Deep-lip waterers keep bedding drier"], ["Moisture-Tight Bins", "Gasketed bins prevent clumping and mold"], ["Shell & Grit Dispensers", "Separate free-choice mineral hoppers"]]),
+  goats_dairy: P("Dairy Goats (In-Milk Grain Ration)", [14, 17.5], [0.7, 1.3], [0.4, 0.7], [1120, 1300], 2.0, 2.5,
+    "Feed as a milking-stand concentrate alongside quality hay or browse. Keep Ca:P between 1.5:1 and 2.5:1 to help prevent urinary calculi.",
+    [["Goat Loose Minerals", "Chelated copper and selenium blend"], ["Slow-Feed Hay Racks", "Less hay waste"], ["Milking Stand Bowls", "Bolt-on bowls that will not tip"], ["Feed Scoops & Scale", "Measure grain by weight"]], [1.5, 2.5]),
+  sheep_lambs: P("Sheep & Lambs (Maintenance / Grow)", [12, 16], [0.5, 1.1], [0.3, 0.6], [1080, 1260], 2.2, 2.5,
+    "SAFETY: sheep are very sensitive to copper toxicity. Use only sheep-formulated minerals, never goat or cattle mixes.",
+    [["Sheep-Safe (No-Copper) Minerals", "Formulated for ovine copper tolerance"], ["Creep & Bunk Feeders", "Let lambs eat without ewe crowding"], ["Pest-Proof Grain Storage", "Prevents grain-overload emergencies"], ["Livestock Scale & Tape", "Track gain and weaning weights"]], [1.5, 2.5]),
+  swine_grow: P("Hogs / Swine (Grow-Finish)", [15, 18.5], [0.6, 1.0], [0.5, 0.8], [1350, 1520], 4.5, 2.5,
+    "Swine use energy-dense grain well when protein and Ca:P are balanced. Nipple waterers reduce wasted feed.",
+    [["Heavy-Duty Hog Feeders", "Steel feeders that resist rooting"], ["Nipple Waterer Kits", "Clean, continuous water"], ["Swine Vitamin & Mineral Premix", "Trace minerals and amino acids"], ["Grain Mill / Crimper", "Crack grain fresh for digestibility"]], [1, 1.5]),
+  rabbits: P("Meat / Breeding Rabbits (Supplement)", [15, 18], [0.6, 1.1], [0.4, 0.7], [1020, 1180], 0.35, 2.2,
+    "Rabbits need plenty of fiber from hay alongside grain to keep the hindgut moving.",
+    [["J-Feeders with Sifter Bottoms", "Screen out grain dust"], ["Hay Mangers & Racks", "Keep grass hay clean and available"], ["Mineral Spools & Crocks", "Heavy crocks resist tipping"], ["Airtight Pantry Bins", "Keep batches fresh and moth-free"]])
+};
+
+const I = (name, pricePerLb, cp, ca, p, kcal, minPct, maxPct, bagLbs) => ({ name, pricePerLb, cp, ca, p, kcal, minPct, maxPct, bagLbs, enabled: true });
+const PRESETS = {
+  poultry_layer: [I("Cracked Corn", .24, 8.5, .03, .28, 1520, 15, 55, 50), I("Whole / Rolled Oats", .30, 11.5, .08, .35, 1180, 0, 30, 50), I("Roasted Soybean Meal", .46, 44, .30, .65, 1380, 5, 30, 50), I("Alfalfa Pellets", .32, 17, 1.3, .24, 980, 0, 15, 40), I("Crushed Oyster Shell", .28, 0, 38, .02, 0, 0, 11, 50), I("Dicalcium Phosphate", .55, 0, 22, 18.5, 0, 0, 3, 50), I("Poultry Mineral & Kelp", .90, 5, 4, 2.5, 200, 1, 4, 5)],
+  soy_free_flock: [I("Cracked Corn", .24, 8.5, .03, .28, 1520, 15, 50, 50), I("Field Peas (Split/Ground)", .45, 23, .12, .42, 1360, 10, 35, 50), I("Fish Meal (60% CP)", 1.15, 60, 4.5, 2.8, 1320, 2, 10, 25), I("Black Oil Sunflower Seed", .52, 16, .18, .55, 1680, 0, 15, 40), I("Crushed Oyster Shell", .28, 0, 38, .02, 0, 0, 11, 50), I("Dicalcium Phosphate", .55, 0, 22, 18.5, 0, 0, 3, 50), I("Kelp & Trace Mineral", .95, 6, 2, 1.5, 200, 1, 4, 5)],
+  ruminant_conc: [I("Whole / Crimped Oats", .30, 11.5, .08, .35, 1180, 20, 55, 50), I("Cracked Corn", .24, 8.5, .03, .28, 1520, 10, 45, 50), I("Alfalfa Pellets", .32, 17, 1.3, .24, 980, 10, 35, 40), I("Sunflower / Linseed Meal", .44, 32, .35, .9, 1150, 0, 25, 50), I("Species Mineral Mix", .85, 0, 14, 7, 0, 1, 3, 25)],
+  broiler_grower: [I("Cracked Corn", .24, 8.5, .03, .28, 1520, 25, 60, 50), I("Roasted Soybean Meal", .46, 44, .30, .65, 1380, 15, 40, 50), I("Field Peas (Split/Ground)", .45, 23, .12, .42, 1360, 0, 25, 50), I("Fish Meal (60% CP)", 1.15, 60, 4.5, 2.8, 1320, 0, 8, 25), I("Dicalcium Phosphate", .55, 0, 22, 18.5, 0, 0, 3, 50), I("Limestone / Oyster Shell", .28, 0, 38, .02, 0, 0, 3, 50), I("Poultry Mineral & Kelp", .90, 5, 4, 2.5, 200, 1, 3, 5)],
+  swine_finisher: [I("Ground / Cracked Corn", .24, 8.5, .03, .28, 1520, 40, 75, 50), I("Roasted Soybean Meal", .46, 44, .30, .65, 1380, 10, 30, 50), I("Barley / Wheat Midds", .29, 12.5, .08, .45, 1310, 0, 25, 50), I("Swine Mineral & Limestone", .65, 0, 24, 8, 0, 1, 4, 25)]
+};
+const SEASON = { standard: 1, winter: 1.12, summer: 0.92 };
+const PRESET_FOR = { layers: "poultry_layer", broilers: "broiler_grower", waterfowl: "poultry_layer", goats_dairy: "ruminant_conc", sheep_lambs: "ruminant_conc", swine_grow: "swine_finisher", rabbits: "ruminant_conc" };
+function suggestPreset() {
+  $("preset").value = PRESET_FOR[state.profileKey];
+  const n = $("presetNote");
+  n.hidden = false;
+  n.textContent = `Matching starter preset selected: ${$("preset").selectedOptions[0].textContent}. Tap Load preset to use it.`;
+}
+const NUTRIENTS = [
+  { k: "cp", label: "CP", unit: "%", dec: 1, pen: 60, low: "Crude protein is below target. Raise a protein ingredient’s Max % or add a protein source.", high: "Crude protein is above target. Lower the Min % on protein ingredients or add more grain." },
+  { k: "ca", label: "Ca", unit: "%", dec: 2, pen: 60, low: "Calcium is below target. Raise the Max % on shell, limestone or a mineral mix.", high: "Calcium is above target. Lower the Min % on high-calcium ingredients." },
+  { k: "p", label: "P", unit: "%", dec: 2, pen: 60, low: "Phosphorus is below target. Add a mineral blend, bran or midds, or fish or seed meal.", high: "Phosphorus is above target. Reduce the share of high-phosphorus ingredients." },
+  { k: "kcal", label: "Energy", unit: " kcal/lb", dec: 0, pen: 0.05, low: "Energy is below target. Raise the Max % on corn, oats or oilseed.", high: "Energy is above target. Add a lower-energy ingredient such as alfalfa or oats." }
+];
+
+/* ---------- sanitized state ---------- */
+const cleanIng = (i) => ({
+  name: String(i?.name ?? "").slice(0, 60), pricePerLb: num(i?.pricePerLb, 0.3, 0.01, 1000),
+  cp: num(i?.cp, 0, 0, 100), ca: num(i?.ca, 0, 0, 100), p: num(i?.p, 0, 0, 100), kcal: num(i?.kcal, 0, 0, 4000),
+  minPct: num(i?.minPct, 0, 0, 100), maxPct: num(i?.maxPct, 100, 0, 100), bagLbs: num(i?.bagLbs, 50, 1, 2000), enabled: i?.enabled !== false
+});
+const defaults = () => ({ profileKey: "layers", headCount: 24, lbsPerDay: 0.27, batchDays: 21, seasonMode: "standard", pastureOffset: 0, commercialBagPrice: 22.5, commercialBagLbs: 50, ingredients: PRESETS.poultry_layer.map(cleanIng) });
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.ingredients) && s.ingredients.length) {
+      const d = defaults();
+      return {
+        profileKey: PROFILES[s.profileKey] ? s.profileKey : d.profileKey, headCount: num(s.headCount, d.headCount, 1, 100000),
+        lbsPerDay: num(s.lbsPerDay, d.lbsPerDay, 0.01, 1000), batchDays: num(s.batchDays, d.batchDays, 1, 120),
+        seasonMode: SEASON[s.seasonMode] ? s.seasonMode : "standard", pastureOffset: num(s.pastureOffset, 0, 0, 60),
+        commercialBagPrice: num(s.commercialBagPrice, d.commercialBagPrice, 0, 100000), commercialBagLbs: num(s.commercialBagLbs, 50, 1, 10000),
+        ingredients: s.ingredients.slice(0, 60).map(cleanIng)
+      };
+    }
+  } catch { /* storage unavailable or corrupt: use defaults */ }
+  return defaults();
+}
+let state = loadState();
+let saveTimer = 0;
+let needsRefresh = false;
+function save() {
+  if (!$("results").hidden) needsRefresh = true;
+  $("results").hidden = true;
+  $("plan").hidden = true;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); $("saved").textContent = needsRefresh ? "Saved. Tap Generate to refresh your plan." : "Saved on this device"; }
+    catch { $("saved").textContent = "Not saved (storage unavailable)"; }
+  }, 250);
+}
+
+/* ---------- linear-programming solver (two-phase simplex, Bland's rule) ---------- */
+function simplex(cost, rows) {
+  const nv = cost.length;
+  const R = rows.map((r) => r.b < 0 ? { a: r.a.map((v) => -v), op: r.op === "le" ? "ge" : r.op === "ge" ? "le" : "eq", b: -r.b } : r);
+  const ns = R.filter((r) => r.op !== "eq").length, na = R.filter((r) => r.op !== "le").length;
+  const W = nv + ns + na, m = R.length, EPS = 1e-9;
+  const T = R.map(() => new Array(W + 1).fill(0)), basis = [];
+  let si = nv, ai = nv + ns;
+  R.forEach((r, i) => {
+    r.a.forEach((v, j) => { T[i][j] = v; });
+    T[i][W] = r.b;
+    if (r.op === "le") { T[i][si] = 1; basis[i] = si++; }
+    else { if (r.op === "ge") T[i][si++] = -1; T[i][ai] = 1; basis[i] = ai++; }
+  });
+  const pivot = (pr, pc) => {
+    const d = T[pr][pc];
+    for (let j = 0; j <= W; j++) T[pr][j] /= d;
+    for (let i = 0; i < m; i++) {
+      if (i === pr) continue;
+      const f = T[i][pc];
+      if (Math.abs(f) > 0) for (let j = 0; j <= W; j++) T[i][j] -= f * T[pr][j];
+    }
+    basis[pr] = pc;
+  };
+  const run = (c, limit) => {
+    for (let it = 0; it < 5000; it++) {
+      let enter = -1;
+      for (let j = 0; j < limit && enter < 0; j++) {
+        let z = c[j];
+        for (let i = 0; i < m; i++) z -= c[basis[i]] * T[i][j];
+        if (z < -EPS) enter = j;
+      }
+      if (enter < 0) return true;
+      let leave = -1, best = Infinity;
+      for (let i = 0; i < m; i++) {
+        if (T[i][enter] > EPS) {
+          const ratio = T[i][W] / T[i][enter];
+          if (ratio < best - 1e-12 || (Math.abs(ratio - best) <= 1e-12 && basis[i] < basis[leave])) { best = ratio; leave = i; }
+        }
+      }
+      if (leave < 0) return false;
+      pivot(leave, enter);
+    }
+    return false;
+  };
+  const c1 = new Array(W).fill(0);
+  for (let j = nv + ns; j < W; j++) c1[j] = 1;
+  if (!run(c1, W)) return null;
+  let infeas = 0;
+  for (let i = 0; i < m; i++) if (basis[i] >= nv + ns) infeas += T[i][W];
+  if (infeas > 1e-7) return null;
+  for (let i = 0; i < m; i++) {
+    if (basis[i] >= nv + ns) {
+      for (let j = 0; j < nv + ns; j++) if (Math.abs(T[i][j]) > EPS) { pivot(i, j); break; }
+    }
+  }
+  const c2 = new Array(W).fill(0);
+  cost.forEach((v, j) => { c2[j] = v; });
+  if (!run(c2, nv + ns)) return null;
+  const x = new Array(nv).fill(0);
+  for (let i = 0; i < m; i++) if (basis[i] < nv) x[basis[i]] = Math.max(0, T[i][W]);
+  return x;
+}
+
+function evaluate(pool, shares) {
+  const out = { costPerLb: 0, cp: 0, ca: 0, p: 0, kcal: 0 };
+  pool.forEach((ing, i) => {
+    out.costPerLb += shares[i] * ing.pricePerLb;
+    NUTRIENTS.forEach((n) => { out[n.k] += shares[i] * ing[n.k]; });
+  });
+  return out;
+}
+
+/* Least cost subject to inclusion bounds. Nutrient targets are elastic (penalized) so the
+   solver always returns the closest possible mix and the audit reports any shortfall. */
+function optimize(pool, prof) {
+  const n = pool.length, K = NUTRIENTS.length;
+  const mins = pool.map((i) => i.minPct / 100), maxs = pool.map((i) => i.maxPct / 100);
+  const nv = n + 2 * K, zero = () => new Array(nv).fill(0);
+  const cost = zero();
+  pool.forEach((ing, i) => { cost[i] = ing.pricePerLb; });
+  const rows = [];
+  const eq = zero(); for (let i = 0; i < n; i++) eq[i] = 1;
+  rows.push({ a: eq, op: "eq", b: 1 - sum(mins) });
+  for (let i = 0; i < n; i++) { const a = zero(); a[i] = 1; rows.push({ a, op: "le", b: maxs[i] - mins[i] }); }
+  NUTRIENTS.forEach((nu, k) => {
+    const [lo, hi] = prof[nu.k], margin = 0.05 * (hi - lo);
+    const base = sum(pool.map((ing, i) => ing[nu.k] * mins[i]));
+    const shortIdx = n + 2 * k, overIdx = n + 2 * k + 1;
+    cost[shortIdx] = cost[overIdx] = nu.pen;
+    const aLo = zero(), aHi = zero();
+    pool.forEach((ing, i) => { aLo[i] = aHi[i] = ing[nu.k]; });
+    aLo[shortIdx] = 1; aHi[overIdx] = -1;
+    rows.push({ a: aLo, op: "ge", b: lo + margin - base });
+    rows.push({ a: aHi, op: "le", b: hi - margin - base });
+  });
+  const x = simplex(cost, rows);
+  if (!x) return null;
+  const shares = pool.map((_, i) => mins[i] + x[i]);
+  const total = sum(shares);
+  const norm = shares.map((s) => s / total);
+  return { shares: norm, metrics: evaluate(pool, norm) };
+}
+
+/* ---------- UI ---------- */
+function renderGuidance() {
+  const p = PROFILES[state.profileKey];
+  $("guidance").innerHTML = `<strong>Targets, ${esc(p.label)}:</strong> CP ${p.cp[0]}–${p.cp[1]}% · Ca ${p.ca[0]}–${p.ca[1]}% · P ${p.p[0]}–${p.p[1]}% · Energy ${p.kcal[0]}–${p.kcal[1]} kcal/lb${p.ratio ? ` · Ca:P ${p.ratio[0]}–${p.ratio[1]}:1` : ""}<div class="sub" style="margin-top:4px">${esc(p.note)}</div>`;
+}
+const FIELDS = [["pricePerLb", 0.01, 0.01, 1000], ["cp", 0.1, 0, 100], ["ca", 0.01, 0, 100], ["p", 0.01, 0, 100], ["kcal", 10, 0, 4000], ["minPct", 1, 0, 100], ["maxPct", 1, 0, 100], ["bagLbs", 1, 1, 2000]];
+function renderRows() {
+  $("rows").innerHTML = state.ingredients.map((it, i) => `<tr>
+    <td><input type="checkbox" data-i="${i}" data-f="enabled" aria-label="Use ${esc(it.name)}" ${it.enabled ? "checked" : ""}></td>
+    <td><input type="text" maxlength="60" data-i="${i}" data-f="name" aria-label="Ingredient name" value="${esc(it.name)}"></td>
+    ${FIELDS.map(([f, step, min, max]) => `<td><input type="number" inputmode="decimal" step="${step}" min="${min}" max="${max}" data-i="${i}" data-f="${f}" aria-label="${f}" value="${it[f]}"></td>`).join("")}
+    <td><button type="button" class="del" data-remove="${i}" aria-label="Remove ${esc(it.name)}">×</button></td></tr>`).join("");
+}
+function showErrors(list) {
+  const box = $("errors");
+  box.hidden = !list.length;
+  box.innerHTML = list.length ? `<strong>Please fix:</strong><ul>${list.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>` : "";
+}
+const inRange = (v, [lo, hi]) => v >= lo - 1e-6 && v <= hi + 1e-6;
+const money = (v) => "$" + v.toFixed(2);
+
+function compute() {
+  const prof = PROFILES[state.profileKey];
+  const pool = state.ingredients.filter((i) => i.enabled && i.name.trim());
+  const errs = [];
+  if (!pool.length) errs.push("Enable at least one ingredient that has a name.");
+  pool.forEach((i) => { if (i.minPct > i.maxPct) errs.push(`${i.name}: Min % is higher than Max %.`); });
+  const sMin = sum(pool.map((i) => i.minPct)), sMax = sum(pool.map((i) => i.maxPct));
+  if (pool.length && sMin > 100) errs.push(`Minimums add up to ${sMin}%. They must total 100% or less.`);
+  if (pool.length && sMax < 100) errs.push(`Maximums add up to only ${sMax}%. Raise some Max % limits so they reach at least 100%.`);
+  showErrors(errs);
+  if (errs.length) { $("results").hidden = true; $("plan").hidden = true; return; }
+  const opt = optimize(pool, prof);
+  if (!opt) { showErrors(["The solver could not find a mix within these limits. Loosen some Min % or Max % values."]); $("results").hidden = true; $("plan").hidden = true; return; }
+
+  const m = opt.metrics;
+  const adjHead = state.lbsPerDay * SEASON[state.seasonMode] * (1 - state.pastureOffset / 100);
+  const daily = adjHead * state.headCount, batch = daily * state.batchDays;
+  const totalCost = m.costPerLb * batch;
+  const cPerLb = state.commercialBagPrice / state.commercialBagLbs, cCost = cPerLb * batch;
+  const saving = cCost - totalCost, annual = saving * (365 / state.batchDays);
+  const sign = (v) => (v >= 0 ? "+" : "−") + "$";
+  const caP = m.p > 0 ? m.ca / m.p : 0;
+  const ratioOk = !prof.ratio || inRange(caP, prof.ratio);
+
+  const items = pool.map((ing, i) => {
+    const lbs = opt.shares[i] * batch, bag = ing.bagLbs, bags = lbs > 0.005 ? Math.ceil(lbs / bag - 1e-9) : 0;
+    return { name: ing.name.trim(), pct: opt.shares[i] * 100, lbs, cost: lbs * ing.pricePerLb, bag, bags, left: bags * bag - lbs };
+  });
+
+  $("kpis").innerHTML = [
+    ["Total batch", `${batch.toFixed(1)} lbs`, `${daily.toFixed(2)} lbs/day for ${state.batchDays} days`],
+    ["DIY mix cost / lb", money(m.costPerLb), `vs ${money(cPerLb)}/lb commercial`],
+    ["Total batch cost", money(totalCost), `Commercial equivalent ${money(cCost)}`],
+    ["Est. savings", `${sign(saving)}${Math.abs(saving).toFixed(2)} / batch`, `about ${sign(annual)}${Math.abs(annual).toFixed(0)} / year`]
+  ].map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+
+  const pills = NUTRIENTS.map((nu) => {
+    const ok = inRange(m[nu.k], prof[nu.k]);
+    return `${nu.label} (${prof[nu.k][0]}–${prof[nu.k][1]}${nu.unit.trim() === "%" ? "%" : ""}): <span class="pill ${ok ? "ok" : "warn"}">${m[nu.k].toFixed(nu.dec)}${nu.unit} ${ok ? "OK" : "Adjust"}</span>`;
+  });
+  pills.push(`Ca:P: <span class="pill ${ratioOk ? "ok" : "warn"}">${caP.toFixed(2)} : 1${ratioOk ? "" : " Adjust"}</span>`);
+  $("badges").innerHTML = pills.join(" &nbsp;·&nbsp; ");
+
+  const hints = [];
+  NUTRIENTS.forEach((nu) => {
+    if (m[nu.k] < prof[nu.k][0] - 1e-6) hints.push(nu.low);
+    else if (m[nu.k] > prof[nu.k][1] + 1e-6) hints.push(nu.high);
+  });
+  if (!ratioOk) hints.push(`Ca:P ratio is outside ${prof.ratio[0]}–${prof.ratio[1]}:1. Adjust calcium and phosphorus sources.`);
+  $("hints").hidden = !hints.length;
+  $("warnBanner").hidden = !hints.length;
+  $("warnBanner").innerHTML = hints.length ? `<strong>Do not feed as-is.</strong> This mix misses ${hints.length} nutrient target${hints.length > 1 ? "s" : ""}. See the tuning hints below, adjust ingredients or limits, and generate again.` : "";
+  $("hints").innerHTML = hints.length ? `<strong>Tuning hints:</strong><ul>${hints.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : "";
+
+  $("recipe").innerHTML = items.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.pct.toFixed(1)}%</td><td><strong>${r.lbs.toFixed(2)} lbs</strong></td><td>${money(r.cost)}</td><td>${r.bags ? `${r.bags} × ${r.bag}-lb bag${r.bags > 1 ? "s" : ""} <span class="sub">(${r.left.toFixed(1)} lbs spare)</span>` : '<span class="sub">Not used</span>'}</td></tr>`).join("");
+
+  const scoops = daily / 2.25, water = (daily * prof.water) / 8.34;
+  const buckets = Math.ceil(batch / 37), cans = Math.ceil(batch / 150);
+  const shelf = state.seasonMode === "summer" ? 21 : 35;
+  $("feedBox").innerHTML = `<strong>Daily feeding &amp; water</strong><ul><li><strong>Daily ration:</strong> ${daily.toFixed(2)} lbs across ${state.headCount} head (about ${adjHead.toFixed(2)} lbs/head).</li><li><strong>Scoops:</strong> about ${scoops.toFixed(1)} two-quart scoops/day, split AM/PM. Weigh one scoop of your mix to confirm; density varies.</li><li><strong>Water:</strong> at least ${water.toFixed(1)} gal/day, more in summer heat.</li></ul>`;
+  $("storeBox").innerHTML = `<strong>Storage &amp; freshness</strong><ul><li><strong>Containers:</strong> about ${buckets} × 5-gal sealed bucket(s) or ${cans} × 30-gal metal can(s).</li><li><strong>Freshness:</strong> use ground or cracked mixes within about ${shelf} days to limit rancidity.</li><li><strong>Moisture:</strong> store on a pallet or riser, not on bare concrete.</li></ul>`;
+
+  const base = [...items].sort((a, b) => b.lbs - a.lbs).filter((r) => r.lbs > 0.01).slice(0, 2).map((r) => `${r.name} (${r.lbs.toFixed(2)} lbs)`).join(" + ") || "your base grains";
+  const steps = [
+    `Weigh the base ingredients into a clean mixing tub first: ${base}.`,
+    "Premix fine minerals and powders with 2–3 lbs of grain in a small bucket, then fold into the batch so they do not settle out.",
+    "Mix until uniform, move to dry rodent-proof containers, and attach the batch tag."
+  ];
+  $("steps").innerHTML = steps.map((s) => `<li>${esc(s)}</li>`).join("");
+
+  const now = new Date(), useBy = new Date(now.getTime() + shelf * 86400000);
+  const tag = [
+    "APEX SCOUT OPS — BATCH FEED TAG",
+    ...(hints.length ? ["*** DO NOT FEED AS-IS: MISSES TARGETS ***"] : []),
+    `Target: ${prof.label} (${state.headCount} head)`,
+    `Mixed: ${now.toLocaleDateString()} | Best by: ${useBy.toLocaleDateString()}`,
+    `Batch: ${batch.toFixed(1)} lbs | Daily: ${daily.toFixed(2)} lbs (~${scoops.toFixed(1)} scoops)`,
+    `CP ${m.cp.toFixed(1)}% | Ca ${m.ca.toFixed(2)}% | P ${m.p.toFixed(2)}% | ${Math.round(m.kcal)} kcal/lb`,
+    "--------------------------------------------------",
+    ...items.filter((r) => r.lbs > 0.005).map((r) => `• ${r.name}: ${r.lbs.toFixed(2)} lbs (${r.pct.toFixed(1)}%)`)
+  ].join("\n");
+  $("tag").textContent = tag;
+  $("slots").innerHTML = prof.slots.map(([c, n]) => `<div class="slot"><b>${esc(c)}</b><span>${esc(n)}</span></div>`).join("");
+
+  const usd = (v) => v.toFixed(2) + " USD";
+  $("planText").value = [
+    ...(hints.length ? ["*** DO NOT FEED AS-IS: this mix misses nutrient targets (see TUNING NOTES). ***", ""] : []),
+    "=== HOMESTEAD FEED & RATION PLAN ===",
+    `Group: ${prof.label}`,
+    `Head: ${state.headCount} | Window: ${state.batchDays} days | Season: ${state.seasonMode} | Forage offset: ${state.pastureOffset}%`,
+    `Batch: ${batch.toFixed(1)} lbs | Daily: ${daily.toFixed(2)} lbs (${adjHead.toFixed(2)} lbs/head)`,
+    `DIY cost: ${usd(totalCost)} (${usd(m.costPerLb)} per lb) vs commercial ${usd(cCost)}`,
+    `Est. savings: ${saving < 0 ? "−" : ""}${usd(Math.abs(saving))} per batch (about ${annual < 0 ? "−" : ""}${Math.abs(annual).toFixed(0)} USD per year)`,
+    `Nutrients: CP ${m.cp.toFixed(1)}% | Ca ${m.ca.toFixed(2)}% | P ${m.p.toFixed(2)}% (Ca:P ${caP.toFixed(2)}:1) | ${Math.round(m.kcal)} kcal/lb`,
+    "", "--- FORMULA & SHOPPING LIST ---",
+    ...items.map((r) => `- ${r.name}: ${r.lbs.toFixed(2)} lbs (${r.pct.toFixed(1)}%) | ${usd(r.cost)} | ${r.bags ? `Buy ${r.bags} × ${r.bag}-lb bag(s), ${r.left.toFixed(1)} lbs spare` : "Not used"}`),
+    "", "--- FEEDING & STORAGE ---",
+    `- Daily: ${daily.toFixed(2)} lbs (~${scoops.toFixed(1)} two-quart scoops)`,
+    `- Water: at least ${water.toFixed(1)} gal/day`,
+    `- Storage: ~${buckets} × 5-gal bucket(s) or ${cans} × 30-gal can(s); use within ${shelf} days`,
+    "", "--- CHECKLIST ---", ...steps.map((s, i) => `${i + 1}. ${s}`),
+    ...(hints.length ? ["", "--- TUNING NOTES ---", ...hints.map((h) => `* ${h}`)] : [])
+  ].join("\n");
+
+  $("copyStatus").textContent = "";
+  needsRefresh = false;
+  $("saved").textContent = "Saved on this device";
+  $("results").hidden = false;
+  $("plan").hidden = false;
+  $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ---------- wiring ---------- */
+function init() {
+  $("profile").innerHTML = Object.entries(PROFILES).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join("");
+  const sync = () => {
+    $("profile").value = state.profileKey; $("head").value = state.headCount; $("intake").value = state.lbsPerDay;
+    $("days").value = state.batchDays; $("season").value = state.seasonMode; $("forage").value = state.pastureOffset;
+    $("cPrice").value = state.commercialBagPrice; $("cLbs").value = state.commercialBagLbs;
+  };
+  sync(); renderGuidance(); renderRows();
+  $("preset").value = PRESET_FOR[state.profileKey];
+
+  $("profile").addEventListener("change", () => {
+    state.profileKey = $("profile").value;
+    state.lbsPerDay = PROFILES[state.profileKey].intake;
+    $("intake").value = state.lbsPerDay;
+    renderGuidance(); suggestPreset(); save();
+  });
+  const bind = (id, key, d, lo, hi) => $(id).addEventListener("input", () => { state[key] = num($(id).value, d, lo, hi); save(); });
+  bind("head", "headCount", 1, 1, 100000); bind("intake", "lbsPerDay", 0.05, 0.01, 1000);
+  bind("days", "batchDays", 1, 1, 120); bind("forage", "pastureOffset", 0, 0, 60);
+  bind("cPrice", "commercialBagPrice", 0, 0, 100000); bind("cLbs", "commercialBagLbs", 50, 1, 10000);
+  $("season").addEventListener("change", () => { state.seasonMode = SEASON[$("season").value] ? $("season").value : "standard"; save(); });
+
+  const bagCalc = () => { $("bagOut").value = `$${(num($("bagPrice").value, 0, 0) / num($("bagWt").value, 50, 0.1)).toFixed(3)} / lb`; };
+  $("bagPrice").addEventListener("input", bagCalc); $("bagWt").addEventListener("input", bagCalc); bagCalc();
+
+  $("rows").addEventListener("input", (e) => {
+    const t = e.target, i = Number(t.dataset.i), f = t.dataset.f;
+    if (!f || !state.ingredients[i]) return;
+    const ing = state.ingredients[i];
+    if (f === "name") ing.name = t.value.slice(0, 60);
+    else if (f === "enabled") ing.enabled = t.checked;
+    else { const spec = FIELDS.find((x) => x[0] === f); ing[f] = num(t.value, spec[2], spec[2], spec[3]); }
+    save();
+  });
+  $("rows").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-remove]");
+    if (!b) return;
+    state.ingredients.splice(Number(b.dataset.remove), 1);
+    renderRows(); save();
+  });
+  $("loadPreset").addEventListener("click", () => {
+    const set = PRESETS[$("preset").value];
+    if (set) { state.ingredients = set.map(cleanIng); $("presetNote").hidden = true; renderRows(); save(); }
+  });
+  $("addIng").addEventListener("click", () => {
+    if (state.ingredients.length >= 60) return;
+    state.ingredients.push(cleanIng({ name: "Custom ingredient", pricePerLb: 0.3, cp: 14, ca: 0.2, p: 0.35, kcal: 1200, minPct: 0, maxPct: 30, bagLbs: 50 }));
+    renderRows(); save();
+  });
+  $("go").addEventListener("click", compute);
+  $("copy").addEventListener("click", async () => {
+    const ta = $("planText"), msg = $("copyStatus");
+    if (!ta.value) return;
+    try { await navigator.clipboard.writeText(ta.value); msg.textContent = "Copied to clipboard."; return; } catch { /* fall through */ }
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { /* ignore */ }
+    msg.textContent = ok ? "Copied to clipboard." : "Text selected. Use your device’s Copy command.";
+  });
+  save();
+}
+init();
+</script>
+</body>
+</html>
